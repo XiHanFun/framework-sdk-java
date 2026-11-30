@@ -43,7 +43,8 @@ import java.util.function.Function;
  * </ol>
  *
  * <p>写出的排版是规范的一部分：两个空格缩进、只用 LF、末尾不换行、成员名与值之间是 {@code ": "}；成员按 Schema 的顺序，没有值的可选成员不写，
- * 列表总写（空列表写 {@code []}），{@code role} 缺省写 {@code provider}、{@code activation} 缺省写 {@code ["onStartup"]}；
+ * 列表总写（空列表写 {@code []}；{@code nodeRoles} 例外，空时不写，ADR-0370），{@code role} 缺省写 {@code provider}、
+ * {@code activation} 缺省写 {@code ["onStartup"]}；
  * 字符串只转义必须转义的字符（{@link JsonText#quote(String)}）。
  */
 public final class ManifestJson {
@@ -229,6 +230,10 @@ public final class ManifestJson {
         writer.member("health").strings(contributions.health());
         writer.endObject();
         writer.member("activation").strings(manifest.effectiveActivation());
+        // 节点角色空时不写：读取不收空数组，没有它的清单写出的文本不变（ADR-0370）
+        if (!manifest.nodeRoles().isEmpty()) {
+            writer.member("nodeRoles").strings(manifest.nodeRoles());
+        }
         writer.member("permissions").strings(manifest.permissions());
         manifest.entry().ifPresent(value -> writer.member("entry").string(value));
         writer.endObject();
@@ -280,6 +285,7 @@ public final class ManifestJson {
         if (object.has("activation")) {
             builder.activation(strings(object, "activation"));
         }
+        builder.nodeRoles(strings(object, "nodeRoles"));
         builder.permissions(strings(object, "permissions"));
         text(object, "entry").ifPresent(builder::entry);
         return builder;

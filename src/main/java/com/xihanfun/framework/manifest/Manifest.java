@@ -16,10 +16,10 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * 一份清单 {@code xihan.manifest.json}（RFC-0002）：身份、提供与依赖的能力、资源绑定、贡献点、激活事件与权限。
+ * 一份清单 {@code xihan.manifest.json}（RFC-0002）：身份、提供与依赖的能力、资源绑定、贡献点、激活事件、节点角色与权限。
  *
  * <p>不可变、线程安全，只能经 {@link Builder#build()} 或 {@link ManifestJson#read(String)} 得到，二者都校验全部字段与跨字段约束，
- * 所以每个实例都是合法的清单：插件必须声明隔离，非插件不得声明隔离或权限，提供、依赖与绑定不得重复。
+ * 所以每个实例都是合法的清单：插件必须声明隔离，非插件不得声明隔离或权限，提供、依赖与绑定不得重复，插件不得声明节点角色。
  *
  * <p>只有 Wasm 插件能贡献中间件（RFC-0017），但这由宿主在发现插件时以 {@code PLUGINS_VALIDATION_001} 拒绝，读取与构建清单不核对，与 .NET 的
  * {@code ManifestReader} 一致（ADR-0236）。
@@ -72,6 +72,7 @@ public final class Manifest {
     private final List<Binding> bindings;
     private final Contributions contributes;
     private final List<String> activation;
+    private final List<String> nodeRoles;
     private final List<String> permissions;
     private final String entry;
 
@@ -90,6 +91,7 @@ public final class Manifest {
         this.bindings = builder.bindings;
         this.contributes = builder.contributes;
         this.activation = builder.activation;
+        this.nodeRoles = builder.nodeRoles;
         this.permissions = builder.permissions;
         this.entry = builder.entry;
     }
@@ -125,6 +127,7 @@ public final class Manifest {
         builder.contributes = contributes;
         builder.activation = activation;
         builder.activationDeclared = !activation.isEmpty();
+        builder.nodeRoles = nodeRoles;
         builder.permissions = permissions;
         builder.entry = entry;
         return builder;
@@ -284,6 +287,17 @@ public final class Manifest {
     }
 
     /**
+     * 返回特性需要的节点角色（RFC-0002「节点角色」，ADR-0370）。
+     *
+     * <p>空表示不限，在每个节点上启动；非空时宿主只在本节点角色与它相交的节点上启动这个特性。插件清单不得声明。
+     *
+     * @return 只读列表；没写时为空
+     */
+    public List<String> nodeRoles() {
+        return nodeRoles;
+    }
+
+    /**
      * 返回插件所需的权限。
      *
      * @return 只读列表；没有时为空
@@ -342,7 +356,7 @@ public final class Manifest {
                 && stability == that.stability && kind == that.kind && effectiveRole() == that.effectiveRole() && isolation == that.isolation
                 && provides.equals(that.provides) && requires.equals(that.requires) && bindings.equals(that.bindings)
                 && effectiveContributions().equals(that.effectiveContributions()) && effectiveActivation().equals(that.effectiveActivation())
-                && permissions.equals(that.permissions) && Objects.equals(entry, that.entry);
+                && nodeRoles.equals(that.nodeRoles) && permissions.equals(that.permissions) && Objects.equals(entry, that.entry);
     }
 
     /**
@@ -353,7 +367,7 @@ public final class Manifest {
     @Override
     public int hashCode() {
         return Objects.hash(id, packageId, version, primitives, stability, kind, effectiveRole(), isolation, provides, requires, bindings,
-                effectiveContributions(), effectiveActivation(), permissions, entry);
+                effectiveContributions(), effectiveActivation(), nodeRoles, permissions, entry);
     }
 
     /**
@@ -396,6 +410,7 @@ public final class Manifest {
 
         /** 写过激活事件：区分「没写」（缺省 onStartup）与「写了空列表」（不合法）。 */
         private boolean activationDeclared;
+        private List<String> nodeRoles = List.of();
         private List<String> permissions = List.of();
         private String entry;
 
@@ -558,6 +573,19 @@ public final class Manifest {
         }
 
         /**
+         * 设置特性需要的节点角色（RFC-0002「节点角色」，ADR-0370）；空列表表示不限，与不写相同，写出时不写这个成员。
+         *
+         * <p>每一项合 {@link NodeRoleName} 的文法、不得重复，在 {@link #build()} 时核对；插件清单不得设置（跨字段约束）。
+         *
+         * @param value 节点角色，如 {@code worker}
+         * @return 本构建器
+         */
+        public Builder nodeRoles(List<String> value) {
+            this.nodeRoles = List.copyOf(value);
+            return this;
+        }
+
+        /**
          * 设置插件所需的权限（只有插件可以设置）。
          *
          * @param value 权限，如 {@code capability:kernel.pipeline}
@@ -583,10 +611,10 @@ public final class Manifest {
          * 核对字段之间的约束（RFC-0002 解析规则 2 第 4 步，.NET 的 {@code Manifest.Validate}），失败以结果返回，按这个顺序报第一处：
          * 插件没有隔离级别为 {@code primitives.manifest.isolation_required}；非插件写了隔离级别或权限为 {@code isolation_not_allowed}；
          * 提供的能力 ID 重复为 {@code duplicate_provides}；依赖的能力 ID 重复为 {@code duplicate_requires}；绑定的名字重复为
-         * {@code duplicate_bindings}。
+         * {@code duplicate_bindings}；插件写了节点角色为 {@code node_roles_not_allowed}（ADR-0370）。
          *
-         * <p>单个字段自己的格式（ID、版本、原语层大版本、稳定性与种类必填、激活事件与权限的文法）不是可恢复的失败：与 .NET 在赋值时
-         * 拒绝一样是配置或编程错误，在这里照常抛出，不进结果。
+         * <p>单个字段自己的格式（ID、版本、原语层大版本、稳定性与种类必填、激活事件、节点角色与权限的文法，节点角色不重复）不是可恢复的失败：
+         * 与 .NET 在赋值时拒绝一样是配置或编程错误，在这里照常抛出，不进结果。
          *
          * @return 成功；违反约束时为 {@code PRIMITIVES_VALIDATION_001}，带上面的消息键与参数 {@code id}（清单 ID）
          * @throws FrameworkException 字段缺失或不合法（{@code PRIMITIVES_VALIDATION_001}）
@@ -602,7 +630,8 @@ public final class Manifest {
          * @return 清单
          * @throws FrameworkException 字段缺失或不合法（{@code PRIMITIVES_VALIDATION_001}）；违反跨字段约束时同一个错误码，
          *     带 .NET 的消息键与参数 {@code id}：按 {@code primitives.manifest.isolation_required} → {@code isolation_not_allowed} →
-         *     {@code duplicate_provides} → {@code duplicate_requires} → {@code duplicate_bindings} 的顺序报第一个
+         *     {@code duplicate_provides} → {@code duplicate_requires} → {@code duplicate_bindings} → {@code node_roles_not_allowed}
+         *     的顺序报第一个
          */
         public Manifest build() {
             Result<Manifest> built = tryBuild();
@@ -647,6 +676,15 @@ public final class Manifest {
                     throw invalid("The activation event '" + event + "' of '" + id + "' is not valid.");
                 }
             }
+            for (String role : nodeRoles) {
+                if (!NodeRoleName.isValid(role)) {
+                    throw invalid("The node role '" + role + "' of '" + id + "' must match ^[a-z][a-z0-9-]*$ and be at most "
+                            + NodeRoleName.MAX_LENGTH + " characters.");
+                }
+            }
+            if (hasDuplicates(nodeRoles)) {
+                throw invalid("The node roles of '" + id + "' must not repeat.");
+            }
             for (String permission : permissions) {
                 if (!PERMISSION.matcher(permission).matches()) {
                     throw invalid("The permission '" + permission + "' of '" + id + "' is not valid.");
@@ -673,6 +711,10 @@ public final class Manifest {
             }
             if (hasDuplicates(bindings.stream().map(Binding::name).toList())) {
                 return Optional.of(crossField(KernelMessages.MANIFEST_DUPLICATE_BINDINGS));
+            }
+            // 插件在哪个节点上加载由插件宿主的配置决定（RFC-0002「节点角色」第 7 条）；排在已有约束之后，以前的清单报出的错误不变
+            if (kind == ManifestKind.PLUGIN && !nodeRoles.isEmpty()) {
+                return Optional.of(crossField(KernelMessages.MANIFEST_NODE_ROLES_NOT_ALLOWED));
             }
             return Optional.empty();
         }

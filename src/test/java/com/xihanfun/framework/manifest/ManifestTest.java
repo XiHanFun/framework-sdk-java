@@ -383,6 +383,8 @@ class ManifestTest {
                 .requires(List.of(CapabilityRequirement.of("a.b", 1), CapabilityRequirement.of("a.b", 1).withOptional(true))));
         cases.put(KernelMessages.MANIFEST_DUPLICATE_BINDINGS, minimal().kind(ManifestKind.CAPABILITY)
                 .bindings(List.of(Binding.of("db", "connection:relational"), Binding.of("db", "cache:distributed"))));
+        cases.put(KernelMessages.MANIFEST_NODE_ROLES_NOT_ALLOWED, minimal().kind(ManifestKind.PLUGIN)
+                .isolation(PluginIsolation.OUT_OF_PROCESS).nodeRoles(List.of("worker")));
         cases.forEach((key, builder) -> {
             Error error = builder.validate().error().orElseThrow(() -> new AssertionError(key + " must be reported"));
             assertEquals(ErrorCode.INVALID_ARGUMENT, error.code(), key);
@@ -402,6 +404,46 @@ class ManifestTest {
         FrameworkException missingId = assertThrows(FrameworkException.class, withoutId::validate);
         assertEquals(ErrorCode.INVALID_ARGUMENT, missingId.code());
         assertEquals(Optional.empty(), missingId.toError().messageKey());
+    }
+
+    @Test
+    void nodeRolesFollowTheRoleGrammarAndAreLeftOutWhenEmpty() {
+        // RFC-0002「节点角色」（ADR-0370）：角色名小写字母开头、只有小写字母数字与连字符、不超过 64 个字符，同 .NET 的 NodeRoleName
+        String longest = "a".repeat(NodeRoleName.MAX_LENGTH);
+        for (String role : List.of("http", "worker", "reporting-2", "a", longest)) {
+            assertTrue(NodeRoleName.isValid(role), role);
+        }
+        for (String role : java.util.Arrays.asList(null, "", "Worker", "2nd", "back_office", "-x", "worker\n", " worker", longest + "a")) {
+            assertFalse(NodeRoleName.isValid(role), "'" + role + "' is not a node role");
+        }
+
+        // 非插件可以声明，写出排在 activation 之后，再读得到同一份；空列表与不写相同，写出时没有这个成员
+        Manifest jobs = minimal().kind(ManifestKind.PROVIDER).nodeRoles(List.of("worker", "reporting-2")).build();
+        assertEquals(List.of("worker", "reporting-2"), jobs.nodeRoles());
+        String written = ManifestJson.write(jobs);
+        assertTrue(written.contains("\n  \"activation\": [\n    \"onStartup\"\n  ],\n"
+                + "  \"nodeRoles\": [\n    \"worker\",\n    \"reporting-2\"\n  ],\n"
+                + "  \"permissions\": []"), written);
+        assertEquals(jobs, ManifestJson.read(written));
+        assertEquals(jobs, jobs.toBuilder().build());
+        Manifest unrestricted = minimal().kind(ManifestKind.PROVIDER).nodeRoles(List.of()).build();
+        assertEquals(minimal().kind(ManifestKind.PROVIDER).build(), unrestricted);
+        assertFalse(ManifestJson.write(unrestricted).contains("nodeRoles"));
+        assertFalse(jobs.equals(unrestricted), "node roles take part in equality");
+
+        // 单个字段的格式：不合文法或重复是配置错误，build() 与 validate() 抛出，没有消息键（.NET 在赋值时拒绝）
+        for (List<String> roles : List.of(List.of("Worker"), List.of(longest + "a"), List.of("http", "worker", "http"))) {
+            FrameworkException rejected = assertThrows(FrameworkException.class,
+                    () -> minimal().kind(ManifestKind.CAPABILITY).nodeRoles(roles).validate(), roles.toString());
+            assertEquals(ErrorCode.INVALID_ARGUMENT, rejected.code());
+            assertEquals(Optional.empty(), rejected.toError().messageKey());
+        }
+
+        // 插件写了节点角色在跨字段约束的最后一步报出；读取时错误码换成清单读取失败
+        assertFailure(ManifestJson.tryRead("{\"id\":\"xihan.a.b\",\"version\":\"1.0.0\",\"primitives\":\"1\",\"stability\":\"stable\","
+                + "\"kind\":\"plugin\",\"isolation\":\"out-of-process\",\"nodeRoles\":[\"worker\"]}"),
+                KernelMessages.MANIFEST_NODE_ROLES_NOT_ALLOWED, Map.of("id", "xihan.a.b"),
+                "Plugin manifest 'xihan.a.b' must not declare 'nodeRoles'.");
     }
 
     @Test

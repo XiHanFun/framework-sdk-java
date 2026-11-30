@@ -74,6 +74,9 @@ public final class KernelMessages {
     /** 插件清单没有 {@code isolation}；参数 {@code id}（清单 ID）。 */
     public static final String MANIFEST_ISOLATION_REQUIRED = "primitives.manifest.isolation_required";
 
+    /** 插件清单写了 {@code nodeRoles}；参数 {@code id}（清单 ID，ADR-0370）。 */
+    public static final String MANIFEST_NODE_ROLES_NOT_ALLOWED = "primitives.manifest.node_roles_not_allowed";
+
     /** 区域名：这些模板是 en-US。 */
     public static final String LOCALE = MessageScope.DEFAULT_LOCALE;
 
@@ -99,7 +102,8 @@ public final class KernelMessages {
             Map.entry(MANIFEST_DUPLICATE_PROVIDES, "Manifest '{id}' declares the same capability ID more than once in 'provides'."),
             Map.entry(MANIFEST_DUPLICATE_REQUIRES, "Manifest '{id}' declares the same capability ID more than once in 'requires'."),
             Map.entry(MANIFEST_ISOLATION_NOT_ALLOWED, "Manifest '{id}' is not a plugin and must not declare 'isolation' or 'permissions'."),
-            Map.entry(MANIFEST_ISOLATION_REQUIRED, "Plugin manifest '{id}' must declare 'isolation'."));
+            Map.entry(MANIFEST_ISOLATION_REQUIRED, "Plugin manifest '{id}' must declare 'isolation'."),
+            Map.entry(MANIFEST_NODE_ROLES_NOT_ALLOWED, "Plugin manifest '{id}' must not declare 'nodeRoles'."));
 
     /** 同一份模板的目录形式。 */
     private static final MessageCatalog CATALOG = MessageCatalog.of(Map.of(LOCALE, TEMPLATES));

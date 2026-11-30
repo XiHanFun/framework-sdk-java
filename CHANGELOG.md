@@ -18,6 +18,7 @@
 
 ### 变更
 
+- **新增** 清单可选成员 `nodeRoles`：`Manifest.nodeRoles()`、`Builder.nodeRoles(List)` 与角色名文法 `NodeRoleName`，读取核对文法与重复、写出排在 `activation` 之后且空时不写；插件清单声明它即报 `primitives.manifest.node_roles_not_allowed`（`KernelMessages.MANIFEST_NODE_ROLES_NOT_ALLOWED`）（ADR-0370）
 - **修复** 插件写给宿主的自由文本错误文案（含内部错误的）有孤立的代理项时各换成 U+FFFD 写出，不再换成 `?`（ADR-0339）
 - **新增** `PrimitivesJson.write(ObjectMapper, Result)` 与 `write(ObjectMapper, Error)`：严格写出线上编码，写不出抛 `IllegalArgumentException`，Jackson 的异常留作原因（ADR-0340）
 - **修复** 插件写给宿主的错误细节有孤立的代理项或超过 64 层时不带细节，其余字段照写，不再把孤立的代理项换成 `?`（ADR-0320）

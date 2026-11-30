@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
  *   <li>一个对象的成员都查完后，按 Schema 里 {@code required} 的顺序查缺少的成员，路径是缺少的成员本身</li>
  *   <li>文法按整串匹配；枚举只认小写名；接口版本是不带前导零、不超过 2147483647 的正整数，只有依赖的版本可带一个 {@code ^}</li>
  *   <li>{@code activation} 至少一项；{@code contributes.permissions} 不得重复，重复时报第二次出现的项</li>
+ *   <li>{@code nodeRoles} 至少一项，每项合 {@link NodeRoleName} 的文法，不得重复，重复时报第二次出现的项（ADR-0370）</li>
  * </ul>
  * 第一处问题的路径写法同 RFC-0011 规则 2；根不是对象时为 {@code $}。树来自 Jackson 的 {@code ObjectNode}，它按文档顺序保留成员。
  */
@@ -145,6 +146,7 @@ final class ManifestShape {
                 Map.entry("bindings", list(object(binding))),
                 Map.entry("contributes", object(contributions)),
                 Map.entry("activation", list(text(Manifest::isValidActivation)).requireItems()),
+                Map.entry("nodeRoles", list(text(NodeRoleName::isValid)).requireItems().distinct()),
                 Map.entry("permissions", list(text(Manifest::isValidPermission))),
                 Map.entry("entry", any)),
                 List.of("id", "version", "primitives", "stability", "kind"));
