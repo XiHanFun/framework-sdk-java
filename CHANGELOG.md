@@ -2,7 +2,7 @@
 
 本页记录 `com.xihanfun:xihan-framework` 各版本中使用者可感知的变更，每条标注 **新增 / 修复 / 优化 / 调整 / 移除** 类别；仓库自身的 CI、测试与构建脚本不列入。版本号见 `pom.xml`，详细说明见文档站 [Java SDK](https://framework.docs.xihanfun.com/sdks/java) 的「破坏性改动与迁移」。
 
-## 未发布
+## v1.0.0（2026-12-01）
 
 ### 升级须知
 
@@ -18,6 +18,7 @@
 
 ### 变更
 
+- **调整** 首个正式版，钉规范 `v1.0.0`，成熟度由 Experimental 改为 Stable（RFC-0024）
 - **新增** 清单可选成员 `nodeRoles`：`Manifest.nodeRoles()`、`Builder.nodeRoles(List)` 与角色名文法 `NodeRoleName`，读取核对文法与重复、写出排在 `activation` 之后且空时不写；插件清单声明它即报 `primitives.manifest.node_roles_not_allowed`（`KernelMessages.MANIFEST_NODE_ROLES_NOT_ALLOWED`）（ADR-0370）
 - **修复** 插件写给宿主的自由文本错误文案（含内部错误的）有孤立的代理项时各换成 U+FFFD 写出，不再换成 `?`（ADR-0339）
 - **新增** `PrimitivesJson.write(ObjectMapper, Result)` 与 `write(ObjectMapper, Error)`：严格写出线上编码，写不出抛 `IllegalArgumentException`，Jackson 的异常留作原因（ADR-0340）

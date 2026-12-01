@@ -9,7 +9,7 @@ description: 为 framework-sdk-java 准备版本、修改 pom.xml 的版本、�
 
 - `pom.xml` 的 `<version>` 是唯一的版本真源；`FrameworkInfo.SDK_VERSION`（插件握手时上报的 SDK 版本）必须与它相同，`PrimitivesTest` 核对。
 - 开发期是 `-SNAPSHOT` 版本；正式发布时去掉 `-SNAPSHOT`。标签写成 `v<版本>`，例如 `v0.2.0-rc.1`。
-- 坐标 `com.xihanfun:xihan-framework`，注册表 Maven Central；命名空间 `com.xihanfun` 已在 central.sonatype.com 验证。目前只有预发布版，README 与文档页写着「目前只有预发布版」，首个正式版发布后改掉。
+- 坐标 `com.xihanfun:xihan-framework`，注册表 Maven Central；命名空间 `com.xihanfun` 已在 central.sonatype.com 验证。首个正式版 `v1.0.0` 已发布，README 与文档页不再写「目前只有预发布版」。
 
 ## 与规范标签的关系（RFC-0024「实现钉规范」）
 
