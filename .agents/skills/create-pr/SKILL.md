@@ -19,7 +19,7 @@ description: 为 framework-sdk-java 准备、审查或创建 Pull Request 时使
 1. **关联 Issue**：`Closes #<编号>`，没有就写「无」。
 2. **变更说明**：使用者可感知的结果，对齐规范时写规范出处与 ADR 编号、规范指针升到哪个提交。
 3. **影响范围**：涉及的 Java 包（`primitives`、`manifest`、`invocation`、`pipeline`、`operation`、`plugin`）与是否影响插件运行时的线上行为。
-4. **自测**：只列实际执行过的命令与结果，如 `mvn -B -ntp verify`（本机 Docker 或本机 Maven）、`EchoConformanceTest` 在哪个平台通过；Windows 没有本机跑过就写以 CI 为准。
+4. **自测**：只列实际执行过的命令与结果，如跑了哪些测试类、`mvn -B -ntp verify -DskipTests`（本机 Docker 或本机 Maven；不为 PR 跑全量）、`EchoConformanceTest` 在哪个平台通过；Windows 没有本机跑过就写以 CI 为准。
 5. **破坏性变更**：公开 API、异常、错误码、消息键、线上编码的变化与迁移方式，并说明文档页的「破坏性改动与迁移」是否已更新；没有就写「无」。
 
 标题用 Conventional Commit 形态，scope 规则同 commit-msg 技能。

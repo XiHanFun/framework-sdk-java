@@ -72,12 +72,12 @@ framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 
 | 任务 | 命令 |
 | --- | --- |
 | 初始化规范 | `git submodule update --init` |
-| 全部门禁：编译（`-Xlint:all -Werror`、doclint）与全部测试（含向量回放与黑盒运行器） | `mvn -B -ntp verify` |
+| 测试（一次一个测试类，不跑不带 `-Dtest` 的 `test` 或 `verify`） | `mvn -B -ntp test -Dtest=<测试类>` |
+| 门禁：编译（`-Xlint:all -Werror`、doclint）与打包，受影响的测试通过后再跑；全部测试只由 CI 跑 | `mvn -B -ntp verify -DskipTests` |
 | 生成协议代码 | `mvn -B -ntp -Pprotocol process-sources` |
 | 核对生成的协议代码（CI 的 ubuntu 步骤，生成之后） | `git add --intent-to-add src/main/java/com/xihanfun/framework/plugin/v1 && git diff --exit-code -- src/main/java/com/xihanfun/framework/plugin/v1` |
-| 只跑一个测试类 | `mvn -B -ntp test -Dtest=<测试类>` |
 | 黑盒运行器（插件目录） | `cd spec/conformance && go run ./cmd/xihan-conformance plugin --dir <插件目录> --sample '<操作>=<JSON>'` |
-| Docker（PowerShell） | `docker run --rm -v "${PWD}:/src" -w /src -v xihan-sdk-java-m2:/root/.m2 -v xihan-sdk-java-go:/root/go xihan-sdk-java-go mvn -B verify` |
+| Docker（PowerShell） | `docker run --rm -v "${PWD}:/src" -w /src -v xihan-sdk-java-m2:/root/.m2 -v xihan-sdk-java-go:/root/go xihan-sdk-java-go mvn -B test -Dtest=<测试类>` |
 | 发版核对（打标签之前） | `bash scripts/release-check.sh v<版本>` |
 | 发布产物（不签名，只看产物） | `mvn -B -ntp -Prelease -DskipTests -Dgpg.skip package` |
 
@@ -107,6 +107,18 @@ framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 
 - 文法与文本：规范的正则一律整串匹配（`Matcher.matches()`）；空白按 `internal.Whitespace`（RFC-0001「空白字符」的 25 个码位），不用 `Character.isWhitespace` 或 `String.isBlank`；读外部 JSON 先过 `JsonText.check`，不依赖 Jackson 的宽松读取。
 
 ## 测试
+
+### 分开跑，禁止全量
+
+本机跑测试必须分开，一次只跑一个测试类，跑完一个再跑下一个；绝对禁止全量单测，它会占满开发机。
+
+- 用 `mvn -B -ntp test -Dtest=<测试类>`；`mvn test`、`mvn verify` 不带 `-Dtest` 或 `-DskipTests` 就是全量，不跑；`-Dtest` 不写通配符，也不写几个类。在 Docker 里也一样。
+- 不用别的写法凑出全量：不写循环把所有测试类依次跑完，不同时开几个测试命令。
+- 只跑改动影响到的测试类：先跑被改的包里对应的类，动了 `primitives` 或公开面再逐个跑依赖它的；动了向量、规范指针跑 `VectorCoverageTest`，动了插件运行时跑 `PluginRuntimeTest` 与 `EchoConformanceTest`。没跑的如实写明。
+- 先测试，后门禁：等受影响的测试跑完、结果出来并通过，再跑 `mvn -B -ntp verify -DskipTests`；测试运行时不同时跑它们，测试红了先修。
+- 中途停掉测试后，确认它起的子进程也退出了。全部测试都过一遍只由 CI 做。
+
+### 写法
 
 - 改哪个包，就在 `src/test/java` 的同一个包里添加或更新测试；示例插件 `examples/echo` 的行为由 `EchoConformanceTest` 覆盖。
 - 规范新增或修改向量时补回放测试，并在 `VectorCoverageTest` 的 `REPLAYED` 登记（注释写测试类）；确实做不到的才列进 `GAPS` 并写理由。
@@ -140,12 +152,13 @@ framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 
 - 使用 Conventional Commits：`<type>(<scope>): <中文说明>`。scope 用本仓库的包名 `primitives`、`manifest`、`invocation`、`pipeline`、`operation`、`plugin`，或 `conformance`、`spec`、`docs`、`build`、`ci`。
 - 提交信息只写一行标题，不写正文。说明一句话讲这次改动的结果，不超过 40 个字（汉字、字母、数字、标点各算一个，末尾的 `（ADR-NNNN）` 不计）；不再用「：」「；」往下展开，不罗列文件、成员、取值与改前改后，不写测试数量与门禁结果，这些细节写进 文档页、ADR 或 PR 描述。细则见 `commit-msg` 技能。
 - 保留用户已有和无关改动；不要 reset、checkout 或清理它们，只暂存自己的文件。
-- 提交前检查 `git diff --check` 与相关门禁；容器以 root 写出的 `target/` 不提交。
+- 提交前检查 `git diff --check` 与受影响的测试类（逐个跑，不跑全量），通过后再跑相关门禁；容器以 root 写出的 `target/` 不提交。
 - 一项能力或一个独立修复一个提交；契约对齐、实现、测试、README 与规范指针属于同一闭环时放在同一提交，说明末尾注 ADR 编号。
 - 不推送、不打标签、不发布，除非用户明确要求。
 
 ## 禁止事项
 
+- 不在本机跑全量单测。
 - 不在本仓库改公开契约而绕过 framework-spec 的 RFC；规范没写到的行为不自行发明。
 - 不手改 `src/main/java/com/xihanfun/framework/plugin/v1` 的生成代码，改 proto 或生成配置后重新生成。
 - 不放宽门禁：不去掉 `-Werror` 与 doclint，不在 CI 设 `XIHAN_CONFORMANCE_REQUIRED=0`，不从 `VectorCoverageTest` 删向量或加没有理由的缺口。

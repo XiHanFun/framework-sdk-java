@@ -23,7 +23,7 @@ description: 为 framework-sdk-java 准备版本、修改 pom.xml 的版本、�
 
 1. 工作区干净，在 `dev` 上；核对上一个标签到当前提交的公开 API 与行为变化，文档页的「破坏性改动与迁移」已写全（changelog-collect 技能）。
 2. 改 `pom.xml` 的 `<version>` 与 `FrameworkInfo.SDK_VERSION`，单独提交（与 XiHan.Framework 一样写 `build: v<版本>`）。
-3. 跑 `mvn -B -ntp verify`（本机见 testing-release 技能的 Docker 用法），核对 `target/xihan-framework-<版本>.jar` 与 CI 全绿；要看发布产物时跑 `mvn -B -ntp -Prelease -DskipTests -Dgpg.skip package`，`target/` 里另有 `-sources.jar` 与 `-javadoc.jar`。
+3. 逐个跑这一版改到的测试类，通过后跑 `mvn -B -ntp verify -DskipTests`（本机见 testing-release 技能的 Docker 用法；发版前同样绝对禁止在本机跑全量单测，全部测试看这个提交的 CI），核对 `target/xihan-framework-<版本>.jar` 与 CI 全绿；要看发布产物时跑 `mvn -B -ntp -Prelease -DskipTests -Dgpg.skip package`，`target/` 里另有 `-sources.jar` 与 `-javadoc.jar`。
 4. 用户明确说「推送并快进 main」时由 `dev` 快进 `main`（`git fetch . dev:main`，不是快进就停下查），推送并等 CI 全绿。
 
 ## 发布

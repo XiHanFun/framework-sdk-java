@@ -41,7 +41,7 @@ git submodule status
 ## 完成条件
 
 1. 行为与规范及 .NET 一致；相关向量都回放，并在 `VectorCoverageTest` 的 `REPLAYED` 登记（做不到的进 `GAPS` 并写理由）。
-2. `mvn -B -ntp verify` 通过：`-Xlint:all -Werror`、doclint 与全部测试。
+2. 受影响的测试类逐个跑过并通过（`mvn -B -ntp test -Dtest=<测试类>`，绝对禁止全量单测，见 `AGENTS.md`「分开跑，禁止全量」）；之后 `mvn -B -ntp verify -DskipTests` 通过：`-Xlint:all -Werror` 与 doclint。
 3. 公开类型与成员有中文 Javadoc 并写明规范出处；新导出的包写进 `module-info.java`。
 4. 文档页 `../XiHan.Framework/docs/sdks/java.md` 的「模块」「与宿主共用的行为」「语言映射」「破坏性改动与迁移」已同步；README 只在概览变化时改，两份同步。
 5. 一项能力一个提交：`<type>(<scope>): <中文说明>`，写明 ADR 编号与规范指针。

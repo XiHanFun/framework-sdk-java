@@ -45,6 +45,6 @@ go run ./cmd/xihan-conformance plugin --dir <插件目录> --sample '<操作>=<J
 ## 完成条件
 
 1. 行为与 `spec/plugin/*.md` 一致，相关向量都回放；`EchoConformanceTest` 在 Linux 与 Windows 都通过。
-2. `mvn -B -ntp verify` 通过；协议代码与 proto 一致。
+2. `plugin` 包里受影响的测试类逐个跑过并通过，之后 `mvn -B -ntp verify -DskipTests` 通过；协议代码与 proto 一致。
 3. 公开 API 不出现 gRPC 类型；grpc-java 与 protobuf-java 仍是可选依赖。
 4. 文档页 `../XiHan.Framework/docs/sdks/java.md` 的「写一个插件」与「与宿主共用的行为」里插件的各条已同步。

@@ -21,10 +21,16 @@ git diff --exit-code -- src/main/java/com/xihanfun/framework/plugin/v1
 mvn -B -ntp verify
 ```
 
+全部测试只由 CI 跑。本机先跑受影响的测试类，一次一个，结果出来并通过后再跑编译门禁；绝对禁止全量单测（见 `AGENTS.md`「分开跑，禁止全量」）：
+
+```bash
+mvn -B -ntp test -Dtest=<测试类>   # 跑完一个再跑下一个
+mvn -B -ntp verify -DskipTests     # 测试通过后：编译（含测试代码）、doclint 与打包
+```
+
 - 编译：`maven.compiler.release` 21，`-Xlint:all -Werror` 与 `-Xdoclint:all,-missing`，测试代码与 `examples/echo` 一起编译、同一套门禁。
 - 测试：JUnit 6（JUnit Platform），surefire 在类路径上运行（`useModulePath` 为 false，模块边界由编译期的 `module-info.java` 核对）；系统属性 `xihan.repository.root` 指向仓库根，向量按相对路径读取，`xihan.project.version` 供 `PrimitivesTest` 核对 `FrameworkInfo.SDK_VERSION`。
-- 先跑受影响的测试类（`mvn -B -ntp test -Dtest=<测试类>`），再跑完整的 `verify`。
-- 打包验证：`verify` 同时打出 `target/xihan-framework-<版本>.jar`；仓库里没有另外的打包检查或发布配置。
+- 打包验证：`verify`（带 `-DskipTests` 也一样）同时打出 `target/xihan-framework-<版本>.jar`；仓库里没有另外的打包检查或发布配置。
 
 ## 向量覆盖
 
