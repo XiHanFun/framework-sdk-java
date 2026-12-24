@@ -2,7 +2,7 @@
 
 <h1>XiHan Framework SDK for Java</h1>
 
-<h3>The same primitives, manifests and pipeline as the .NET host, verified by shared conformance vectors</h3>
+<h3>Write out-of-process plugins in Java and plug them into a .NET host</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-sdk-java/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-sdk-java/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -22,7 +22,7 @@
 
 </div>
 
-The Java implementation of [XiHan Spec](https://github.com/XiHanFun/framework-spec): the primitives layer, manifests, the invocation context, the pipeline, operation contracts and the out-of-process plugin runtime. Use it to bring the same primitives as the .NET host (the reference implementation, [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)) into JVM applications, or to write Java plugins that run in the .NET host. The spec lives in `spec/` as a submodule, and conformance is verified by the conformance vectors and the black-box runner of the spec repository.
+The Java SDK for XiHan Framework, implementing [XiHan Spec](https://github.com/XiHanFun/framework-spec). It includes primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts and the plugin runtime on grpc-java, in a single Maven artifact. Use it to write Java plugins that run in the .NET host (the reference implementation, [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)), or to bring the same primitives into JVM applications. It shares the .NET implementation's conformance vectors; the spec lives in `spec/` as a submodule, and conformance is verified by the vectors and black-box runner of the spec repository.
 
 ## Modules
 

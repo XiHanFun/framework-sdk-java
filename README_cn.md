@@ -2,7 +2,7 @@
 
 <h1>XiHan Framework SDK for Java</h1>
 
-<h3>与 .NET 宿主相同的原语、清单与管道，由同一套一致性向量验证</h3>
+<h3>用 Java 开发进程外插件，接入 .NET 宿主运行</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-sdk-java/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-sdk-java/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -22,7 +22,7 @@
 
 </div>
 
-[XiHan Spec](https://github.com/XiHanFun/framework-spec) 的 Java 实现：原语层、清单、调用上下文、管道、操作契约与进程外插件运行时。用它可以把与 .NET 宿主（参考实现 [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）相同的原语用在 JVM 应用里，也能写在 .NET 宿主里运行的 Java 插件。规范以 submodule 放在 `spec/`，一致性由规范仓库的一致性向量与黑盒运行器验证。
+XiHan 框架的 Java SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，单个 Maven 包，插件运行时基于 grpc-java。可以写在 .NET 宿主（参考实现 [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）里运行的 Java 插件，也可以把同一套基础构件用在 JVM 应用里。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，由规范仓库的向量与黑盒运行器验证。
 
 ## 模块
 

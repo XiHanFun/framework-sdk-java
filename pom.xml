@@ -10,7 +10,7 @@
   <version>1.0.0</version>
 
   <name>XiHan Framework SDK for Java</name>
-  <description>XiHan Framework Spec 的 Java 实现：原语、清单、调用上下文、管道、操作契约与进程外插件运行时。</description>
+  <description>The Java SDK for XiHan Framework: write out-of-process plugins in Java and plug them into a .NET host. Includes primitives, manifests, invocation context, the 11-stage pipeline, operation contracts and the plugin runtime on grpc-java. A single Maven artifact. Shares the .NET implementation's conformance vectors.</description>
   <url>https://github.com/XiHanFun/framework-sdk-java</url>
   <inceptionYear>2026</inceptionYear>
 
