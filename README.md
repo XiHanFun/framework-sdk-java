@@ -22,7 +22,7 @@
 
 </div>
 
-The Java SDK for XiHan Framework, implementing [XiHan Spec](https://github.com/XiHanFun/framework-spec). It includes primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts and the plugin runtime on grpc-java, in a single Maven artifact. Use it to write Java plugins that run in the .NET host (the reference implementation, [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)), or to bring the same primitives into JVM applications. It shares the .NET implementation's conformance vectors; the spec lives in `spec/` as a submodule, and conformance is verified by the vectors and black-box runner of the spec repository.
+The Java SDK for XiHan Framework, implementing [XiHan Spec](https://github.com/XiHanFun/framework-spec). It includes primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts and the plugin runtime on grpc-java, in a single Maven artifact. Use it to write Java plugins that run in the .NET host (the reference implementation, [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)), or to bring the same primitives into JVM applications. It shares the .NET implementation's conformance vectors; the spec lives in `spec/` as a submodule, and conformance is verified by the vectors of the spec repository and the black-box check `xihan plugin verify`.
 
 ## Modules
 
@@ -89,7 +89,7 @@ The documentation site is in Chinese.
 | [Java SDK](https://framework.docs.xihanfun.com/sdks/java) | Installation, modules, writing a plugin, behavior shared with the host, language mapping, design, conformance, breaking changes and migration |
 | [Out-of-process plugins](https://framework.docs.xihanfun.com/plugins/out-of-process) | The host side: protocol, handshake and lifecycle, proxied operations, callbacks and degradation |
 | [Spec and languages](https://framework.docs.xihanfun.com/appendix/spec) | How the spec is organized, conformance profiles, and the SDKs for each language |
-| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFCs, conventions, the manifest schema, the plugin protocol, conformance vectors and the black-box runner |
+| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFCs, conventions, the manifest schema, the plugin protocol and conformance vectors |
 
 ## Status
 

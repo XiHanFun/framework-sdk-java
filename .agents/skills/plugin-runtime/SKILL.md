@@ -1,6 +1,6 @@
 ---
 name: xihan-sdk-java-plugin-runtime
-description: 实现、修复或审查 framework-sdk-java 的进程外插件运行时 com.xihanfun.framework.plugin 时使用，适用于握手、生命周期、调用与投递、宿主回调、stderr 日志、协议代码生成和黑盒运行器验证；原语、管道与操作本身用 sdk-development，发布用 version-release。
+description: 实现、修复或审查 framework-sdk-java 的进程外插件运行时 com.xihanfun.framework.plugin 时使用，适用于握手、生命周期、调用与投递、宿主回调、stderr 日志、协议代码生成和黑盒核对；原语、管道与操作本身用 sdk-development，发布用 version-release。
 ---
 
 # framework-sdk-java 插件运行时
@@ -17,7 +17,7 @@ description: 实现、修复或审查 framework-sdk-java 的进程外插件运�
 | 状态机、调用次序、配置、健康、停止与收尾 | `spec/plugin/lifecycle.md`（§7） |
 | 调用、上下文还原、错误的写出与读入、投递、回调、日志、运行时消息键 | `spec/plugin/invocation.md` |
 | 向量 | `spec/conformance/vectors/plugin/`：`handshake-lines`、`host-addresses`、`deadlines`、`protocol-versions`、`plugin-messages`、`callback-status`、`error-reading` |
-| 黑盒运行器的用例与选项 | `spec/conformance/README.md` |
+| 黑盒核对的用例 | `spec/conformance/README.md` |
 
 ## 本 SDK 的实现
 
@@ -27,15 +27,15 @@ description: 实现、修复或审查 framework-sdk-java 的进程外插件运�
 - 示例插件：`examples/echo`（`EchoPlugin` 与 `xihan.manifest.json`），随测试编译、不进构件。
 - 测试：`src/test/java/com/xihanfun/framework/plugin/`：`PluginRuntimeTest`、`PluginCallsTest`、`PluginShutdownTest`、`PluginTypesTest`、`HostCallbackTest`、`EchoConformanceTest`，测试辅助 `RunningPlugin`；向量与仓库根经各测试包共用的 `com.xihanfun.framework.Vectors` 读取。
 
-## 黑盒运行器
+## 黑盒核对
 
 ```bash
-cd spec/conformance
-go run ./cmd/xihan-conformance plugin --dir <插件目录> --sample '<操作>=<JSON>' --exclude <会崩溃的操作>
+dotnet tool restore
+dotnet tool run xihan plugin verify --dir <插件目录> --sample '<操作>=<JSON>' --exclude <会崩溃的操作>
 ```
 
-- 运行器与锁定的规范是同一个提交；需要 Go（版本见 `spec/conformance/go.mod`）。
-- `EchoConformanceTest` 把 echo 放进临时目录、按平台生成启动脚本，以 `--json --quiet --config '{"greeting":"hello"}' --sample 'echoes.create={"text":"conformance"}' --exclude echoes.crash` 跑全部用例，断言每个用例都通过、没有跳过，且报出的用例名与测试里的 `CASES` 完全相同：规范的运行器增删用例时同步改 `CASES`。
+- 命令是 NuGet 上的 .NET 工具 `XiHan.Framework.Cli`，版本钉在 `.config/dotnet-tools.json`，需要 .NET SDK 10.0 以上；升级用 `dotnet tool update XiHan.Framework.Cli`，选项见 [xihan 命令](https://framework.docs.xihanfun.com/packages/cli)。
+- `EchoConformanceTest` 把 echo 放进临时目录、按平台生成启动脚本，以 `--json --quiet --config '{"greeting":"hello"}' --sample 'echoes.create={"text":"conformance"}' --exclude echoes.crash --envelopes events.list` 跑全部用例，断言每个用例都通过、没有跳过，且报出的用例名与测试里的 `CASES` 完全相同：升级命令后用例有增删时同步改 `CASES`。
 - 在 Windows 与 Linux 都要跑：Linux 上经 Unix 域套接字，Windows 上经回环 TCP 与 `.cmd` 启动脚本；本机 Docker 只覆盖 Linux，Windows 看 CI 的 `windows-latest`。
 
 ## 协议代码

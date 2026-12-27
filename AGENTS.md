@@ -4,7 +4,7 @@
 
 ## 仓库概览
 
-framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 的 Java 实现：原语层、清单、调用上下文、管道、操作契约与进程外插件运行时。整个 SDK 是一个 Maven 构件 `com.xihanfun:xihan-framework`，JPMS 模块名 `com.xihanfun.framework`，按 Java 包划分；插件运行时 `com.xihanfun.framework.plugin` 用 grpc-java，传输依赖是可选依赖。规范以 submodule 放在 `spec/`，.NET 的 [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework) 是参考实现，规范写到的行为与它逐字一致，由规范的一致性向量与黑盒运行器验证。
+framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 的 Java 实现：原语层、清单、调用上下文、管道、操作契约与进程外插件运行时。整个 SDK 是一个 Maven 构件 `com.xihanfun:xihan-framework`，JPMS 模块名 `com.xihanfun.framework`，按 Java 包划分；插件运行时 `com.xihanfun.framework.plugin` 用 grpc-java，传输依赖是可选依赖。规范以 submodule 放在 `spec/`，.NET 的 [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework) 是参考实现，规范写到的行为与它逐字一致，由规范的一致性向量与黑盒核对（`xihan plugin verify`）验证。
 
 ### 技术栈
 
@@ -17,8 +17,8 @@ framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 
 | JUnit | JUnit 6（JUnit Platform），`junit.version` | 测试，在类路径上运行 |
 | protobuf-maven-plugin（`io.github.ascopes`） | 只在 `-Pprotocol` 配置里 | 由 `spec/plugin/plugin.proto` 生成协议代码 |
 | maven-source、maven-javadoc、maven-gpg、central-publishing 插件 | 只在 `-Prelease` 配置里 | 发布到 Maven Central：源码包、Javadoc 包、GPG 签名与 Central Portal 上传 |
-| Go | 版本见 `spec/conformance/go.mod` | 运行规范的黑盒运行器（`EchoConformanceTest`） |
-| Docker | 本机没有 Maven 时 | 镜像 `xihan-sdk-java-go`（Maven、JDK 21 与 Go），见 testing-release 技能 |
+| .NET SDK | 10.0 以上 | 运行黑盒核对的命令 `xihan plugin verify`（NuGet 上的 .NET 工具 `XiHan.Framework.Cli`，版本钉在 `.config/dotnet-tools.json`） |
+| Docker | 本机没有 Maven 时 | 镜像 `xihan-sdk-java`（Maven、JDK 21 与 .NET SDK），见 testing-release 技能 |
 
 ## 开始前必须做
 
@@ -47,7 +47,8 @@ framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 
 ├─ .github/workflows/release.yml          # 发布：推送 v* 标签后核对、签名并上传 Maven Central
 ├─ scripts/release-check.sh               # 发版核对：标签、main、版本与规范标签；打标签前在本地跑，release.yml 再跑一遍
 ├─ pom.xml                                # 单构件 com.xihanfun:xihan-framework：版本、依赖、编译门禁、protocol 与 release 配置
-├─ spec/                                  # 规范（XiHanFun/framework-spec 的 submodule）：RFC、约定、清单 Schema、插件协议、档表、向量与黑盒运行器
+├─ spec/                                  # 规范（XiHanFun/framework-spec 的 submodule）：RFC、约定、清单 Schema、插件协议、档表与向量
+├─ .config/dotnet-tools.json              # 黑盒核对用的 .NET 工具与版本
 ├─ src/main/java/
 │  ├─ module-info.java                    # JPMS 模块 com.xihanfun.framework 的导出与依赖
 │  └─ com/xihanfun/framework/
@@ -62,7 +63,7 @@ framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 
 │     └─ internal/                        # 不导出的模块内共用实现
 ├─ src/main/resources/com/xihanfun/framework/plugin/Localization/   # 插件运行时消息的 10 种区域语言文件
 ├─ src/test/java/                         # JUnit 测试：单元、向量回放、VectorCoverageTest、EchoConformanceTest
-└─ examples/echo/                         # 示例插件：随测试编译，由黑盒运行器验证，不进构件
+└─ examples/echo/                         # 示例插件：随测试编译，由黑盒核对验证，不进构件
 ```
 
 ## 常用命令
@@ -76,8 +77,8 @@ framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 
 | 门禁：编译（`-Xlint:all -Werror`、doclint）与打包，受影响的测试通过后再跑；全部测试只由 CI 跑 | `mvn -B -ntp verify -DskipTests` |
 | 生成协议代码 | `mvn -B -ntp -Pprotocol process-sources` |
 | 核对生成的协议代码（CI 的 ubuntu 步骤，生成之后） | `git add --intent-to-add src/main/java/com/xihanfun/framework/plugin/v1 && git diff --exit-code -- src/main/java/com/xihanfun/framework/plugin/v1` |
-| 黑盒运行器（插件目录） | `cd spec/conformance && go run ./cmd/xihan-conformance plugin --dir <插件目录> --sample '<操作>=<JSON>'` |
-| Docker（PowerShell） | `docker run --rm -v "${PWD}:/src" -w /src -v xihan-sdk-java-m2:/root/.m2 -v xihan-sdk-java-go:/root/go xihan-sdk-java-go mvn -B test -Dtest=<测试类>` |
+| 黑盒核对 | 先 `dotnet tool restore`，再 `dotnet tool run xihan plugin verify --dir <插件目录> --sample '<操作>=<JSON>'`；选项见 [xihan 命令](https://framework.docs.xihanfun.com/packages/cli) |
+| Docker（PowerShell） | `docker run --rm -v "${PWD}:/src" -w /src -v xihan-sdk-java-m2:/root/.m2 xihan-sdk-java mvn -B test -Dtest=<测试类>` |
 | 发版核对（打标签之前） | `bash scripts/release-check.sh v<版本>` |
 | 发布产物（不签名，只看产物） | `mvn -B -ntp -Prelease -DskipTests -Dgpg.skip package` |
 
@@ -86,7 +87,7 @@ framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 
 - 规范是事实源：`spec/` 子模块钉的提交上的 RFC、约定、Schema、插件协议与向量。改行为先看规范怎么写，引用到章节（如 `invocation.md` §5、RFC-0001「空白字符」）。
 - .NET（XiHan.Framework）是参考实现：规范写到的行为与它一致，错误码、消息键、参数、英文模板、JSON 路径与排序结果逐字相同；向量的期望值由 .NET 算出。
 - 向量回放：测试按仓库根的相对路径直接读 `spec/conformance/vectors/`（系统属性 `xihan.repository.root` 由 surefire 设置，不复制向量文件）。`VectorCoverageTest` 读档表 `spec/conformance/profiles.json`，本 SDK 认领 `core` 与 `plugin`（RFC-0024「一致性档」）：认领的档要求的每个向量要么由测试回放（登记在 `REPLAYED`，注释写回放它的测试类），要么列为缺口（`GAPS`，写明理由）；规范新增、删除或改名向量文件时它失败。
-- 插件一侧另由黑盒运行器验证：`EchoConformanceTest` 从 submodule 以 `go run` 运行规范仓库的运行器，跑示例插件 `examples/echo` 的全部用例。
+- 插件一侧另由黑盒核对验证：`EchoConformanceTest` 用 `xihan plugin verify` 跑示例插件 `examples/echo` 的全部用例。
 - 规范没写到的行为不自行发明：停下来报告差异（本 SDK、.NET 与其他 SDK 各自怎么做），提出规范文字，在 framework-spec 提交并推送，再回来改实现。
 - 公开契约的变化顺序：framework-spec 的 RFC 与向量 → XiHan.Framework 的 ADR（`plans/adr`）→ 各 SDK。本仓库的提交说明与文档引用对应的 ADR 编号。
 - 升规范指针：`git -C spec fetch` 后 `git -C spec checkout <提交>`，`git add spec`；跑全部门禁，`VectorCoverageTest` 报出的新向量补回放或列为缺口，`plugin.proto` 变了就重新生成协议代码；实现改动与指针放在同一提交，说明写实现的结果并注 ADR。日常分支可以指向规范已推送的任意提交，发版时必须正好在规范标签上（RFC-0024「实现钉规范」）。
@@ -122,8 +123,8 @@ framework-sdk-java 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 
 
 - 改哪个包，就在 `src/test/java` 的同一个包里添加或更新测试；示例插件 `examples/echo` 的行为由 `EchoConformanceTest` 覆盖。
 - 规范新增或修改向量时补回放测试，并在 `VectorCoverageTest` 的 `REPLAYED` 登记（注释写测试类）；确实做不到的才列进 `GAPS` 并写理由。
-- 插件运行时用黑盒运行器在 Windows 与 Linux 都跑全部用例：Linux 上经 Unix 域套接字，Windows 上经回环 TCP 与 `.cmd` 启动脚本。本机 Docker 只覆盖 Linux，Windows 以 CI 的 `windows-latest` 为准。
-- 没有 Go 时 `EchoConformanceTest` 失败；只有设了 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过（打印原因），这只用于本机临时跳过，CI 不设。
+- 插件运行时的黑盒核对在 Windows 与 Linux 都跑全部用例：Linux 上经 Unix 域套接字，Windows 上经回环 TCP 与 `.cmd` 启动脚本。本机 Docker 只覆盖 Linux，Windows 以 CI 的 `windows-latest` 为准。
+- 没有 .NET 时 `EchoConformanceTest` 失败；只有设了 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过（打印原因），这只用于本机临时跳过，CI 不设。
 - 修复缺陷先写能确定复现问题的测试，再改实现；涉及时钟与取消时直接触发信号（如测试辅助 `DeadlineSignals`），不靠 sleep。
 - 断言消息与夹具文本用英文。不删测试、不放宽门禁来通过。
 

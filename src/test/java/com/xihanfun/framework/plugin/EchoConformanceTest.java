@@ -27,15 +27,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 一致性：把示例插件 echo 放进临时目录，用规范仓库的黑盒运行器（{@code spec/conformance/cmd/xihan-conformance}，版本即锁定的 submodule）
- * 跑全部用例，断言全部通过、没有跳过（RFC-0017「一致性」，{@code invocation.md} §7）。
+ * 一致性：把示例插件 echo 放进临时目录，用 {@code xihan plugin verify} 跑全部用例，断言全部通过、没有跳过
+ * （RFC-0017「一致性」，{@code invocation.md} §7）。
  *
- * <p>运行器是 Go 程序：没有 Go 时本测试失败，只有设了环境变量 {@code XIHAN_CONFORMANCE_REQUIRED=0} 才跳过。
+ * <p>命令是 NuGet 上的 .NET 工具，版本钉在 {@code .config/dotnet-tools.json}，先执行一次 {@code dotnet tool restore}：
+ * 没有 .NET 时本测试失败，只有设了环境变量 {@code XIHAN_CONFORMANCE_REQUIRED=0} 才跳过。
  * 清单的 {@code entry} 按当前平台指向生成的启动脚本（Unix 上是带 shebang 的 sh 脚本，Windows 上是 {@code .cmd}）；
  * 宿主只继承 {@code handshake.md} §1 列出的环境变量，所以脚本里写 {@code java} 的绝对路径，类路径写进 Java 的参数文件。
  */
 class EchoConformanceTest {
-    /** 运行器的全部 15 个用例，按执行顺序（{@code spec/conformance/README.md}）。 */
+    /** 黑盒核对的全部用例，按执行顺序（{@code spec/conformance/README.md}）。 */
     private static final List<String> CASES = List.of("handshake", "refusal", "session", "lifecycle", "order", "unknown-operation",
             "declared-operations", "unavailable", "event", "event-envelope", "unsubscribed", "stream", "configuration", "stop-early",
             "stdin");
@@ -43,43 +44,45 @@ class EchoConformanceTest {
     private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 
     @Test
-    void echoPassesEveryCaseOfTheBlackBoxRunner(@TempDir Path directory) throws Exception {
-        Optional<Path> go = findGo();
-        // 缺 Go 默认失败，门禁不因环境里没有运行器而静默变绿；只有显式设为 0 才跳过
+    void echoPassesEveryBlackBoxCase(@TempDir Path directory) throws Exception {
+        Optional<Path> dotnet = findDotnet();
+        // 缺 .NET 默认失败，门禁不因环境里没有它而静默变绿；只有显式设为 0 才跳过
         boolean required = !"0".equals(System.getenv("XIHAN_CONFORMANCE_REQUIRED"));
-        if (go.isEmpty() && !required) {
-            System.out.println("[EchoConformanceTest] skipped: Go is not on PATH and XIHAN_CONFORMANCE_REQUIRED=0");
+        if (dotnet.isEmpty() && !required) {
+            System.out.println("[EchoConformanceTest] skipped: dotnet is not on PATH and XIHAN_CONFORMANCE_REQUIRED=0");
         }
-        Assumptions.assumeTrue(go.isPresent() || required,
-                "Go is not on PATH and XIHAN_CONFORMANCE_REQUIRED=0; the black-box runner of framework-spec is a Go program.");
-        assertTrue(go.isPresent(), "Go is not on PATH; the black-box runner of framework-spec is a Go program. "
-                + "Install Go, or set XIHAN_CONFORMANCE_REQUIRED=0 to skip this test.");
+        Assumptions.assumeTrue(dotnet.isPresent() || required,
+                "dotnet is not on PATH and XIHAN_CONFORMANCE_REQUIRED=0; 'xihan plugin verify' is a .NET tool.");
+        assertTrue(dotnet.isPresent(), "dotnet is not on PATH; 'xihan plugin verify' is a .NET tool. "
+                + "Install the .NET SDK and run 'dotnet tool restore', or set XIHAN_CONFORMANCE_REQUIRED=0 to skip this test.");
         Path root = Vectors.root();
-        Path conformance = root.resolve("spec").resolve("conformance");
 
         String entry = WINDOWS ? "echo.cmd" : "echo";
         Manifest manifest = ManifestJson.readFile(root.resolve("examples/echo/xihan.manifest.json")).toBuilder().entry(entry).build();
         Files.writeString(directory.resolve(Manifest.FILE_NAME), ManifestJson.write(manifest), StandardCharsets.UTF_8);
         writeLauncher(directory, entry);
 
-        List<String> command = new ArrayList<>(List.of(go.get().toString(), "run", "./cmd/xihan-conformance", "plugin",
+        List<String> command = new ArrayList<>(List.of(dotnet.get().toString(), "tool", "run", "xihan", "plugin", "verify",
                 "--dir", directory.toString(), "--json", "--quiet",
                 "--config", argument("{\"greeting\":\"hello\"}"),
                 "--sample", argument("echoes.create={\"text\":\"conformance\"}"),
                 "--exclude", "echoes.crash",
                 // event-envelope 经回显信封的操作核对 data_schema 原样交给作者（invocation.md §7，ADR-0327）
                 "--envelopes", "events.list"));
-        Process process = new ProcessBuilder(command).directory(conformance.toFile()).start();
+        ProcessBuilder builder = new ProcessBuilder(command).directory(root.toFile());
+        // 第一次运行 dotnet 会在 stdout 上打欢迎语，混进 JSON
+        builder.environment().put("DOTNET_NOLOGO", "1");
+        Process process = builder.start();
         process.getOutputStream().close();
         CompletableFuture<String> stdout = read(process.getInputStream());
         CompletableFuture<String> stderr = read(process.getErrorStream());
-        assertTrue(process.waitFor(10, TimeUnit.MINUTES), "the black-box runner did not finish within 10 minutes");
+        assertTrue(process.waitFor(10, TimeUnit.MINUTES), "'xihan plugin verify' did not finish within 10 minutes");
         String output = stdout.get();
         String diagnostics = stderr.get();
         System.out.println("[EchoConformanceTest] " + output.strip());
 
         JsonNode results = new ObjectMapper().readTree(output.isBlank() ? "[]" : output);
-        assertTrue(results.isArray(), "the runner must print a JSON array; stderr:\n" + diagnostics);
+        assertTrue(results.isArray(), "the command must print a JSON array; stderr:\n" + diagnostics);
         List<String> seen = new ArrayList<>();
         for (JsonNode result : results) {
             String name = result.path("case").asText();
@@ -87,8 +90,8 @@ class EchoConformanceTest {
             assertTrue(result.path("passed").asBoolean(), "case '" + name + "' failed: " + result.path("message").asText());
             assertTrue(!result.path("skipped").asBoolean(), "case '" + name + "' was skipped: " + result.path("message").asText());
         }
-        assertEquals(CASES, seen, "the runner must report every case; stderr:\n" + diagnostics);
-        assertEquals(0, process.exitValue(), "the runner exits with 0 when every case passes; stderr:\n" + diagnostics);
+        assertEquals(CASES, seen, "the command must report every case; stderr:\n" + diagnostics);
+        assertEquals(0, process.exitValue(), "the command exits with 0 when every case passes; stderr:\n" + diagnostics);
     }
 
     /**
@@ -125,8 +128,8 @@ class EchoConformanceTest {
         return entries;
     }
 
-    /** 在 PATH 里找 go。 */
-    private static Optional<Path> findGo() {
+    /** 在 PATH 里找 dotnet。 */
+    private static Optional<Path> findDotnet() {
         String path = System.getenv("PATH");
         if (path == null) {
             return Optional.empty();
@@ -135,7 +138,7 @@ class EchoConformanceTest {
             if (directory.isBlank()) {
                 continue;
             }
-            Path candidate = Path.of(directory.replace("\"", ""), WINDOWS ? "go.exe" : "go");
+            Path candidate = Path.of(directory.replace("\"", ""), WINDOWS ? "dotnet.exe" : "dotnet");
             if (Files.isRegularFile(candidate) && Files.isExecutable(candidate)) {
                 return Optional.of(candidate);
             }
@@ -144,7 +147,7 @@ class EchoConformanceTest {
     }
 
     /**
-     * Windows 上 {@link ProcessBuilder} 不转义参数里的双引号，Go 按 CommandLineToArgvW 的规则解析命令行：先写成 {@code \"}。
+     * Windows 上 {@link ProcessBuilder} 不转义参数里的双引号，dotnet 按 CommandLineToArgvW 的规则解析命令行：先写成 {@code \"}。
      */
     private static String argument(String value) {
         return WINDOWS ? value.replace("\"", "\\\"") : value;

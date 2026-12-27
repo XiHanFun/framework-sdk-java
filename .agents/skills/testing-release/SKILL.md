@@ -9,7 +9,7 @@ description: 运行或排查 framework-sdk-java 的门禁、测试、向量覆�
 
 ## 门禁（照 ci.yml）
 
-CI 在 `ubuntu-latest` 与 `windows-latest` 上各跑一遍：检出（含 `spec` submodule），装 Temurin JDK 21 与 Go（版本取 `spec/conformance/go.mod`），然后：
+CI 在 `ubuntu-latest` 与 `windows-latest` 上各跑一遍：检出（含 `spec` submodule），装 Temurin JDK 21 与 .NET SDK，`dotnet tool restore` 还原 `xihan` 命令，然后：
 
 ```bash
 # 只在 ubuntu：重新生成协议代码并核对与提交的一致
@@ -40,9 +40,9 @@ mvn -B -ntp verify -DskipTests     # 测试通过后：编译（含测试代码�
 - 规范删掉或改名了回放的文件：它同样失败，改 `REPLAYED`。
 - 认领的档名不在档表里：`claimedProfilesAreDefinedByTheSpec` 失败。
 
-## 黑盒运行器
+## 黑盒核对
 
-`EchoConformanceTest` 从 `spec/conformance` 以 `go run ./cmd/xihan-conformance` 运行规范的黑盒运行器。没有 Go 时它失败；只有设了 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过并打印原因，这只用于本机临时跳过，不在 CI 设，也不能当作门禁通过。
+`EchoConformanceTest` 用 `xihan plugin verify` 核对示例插件 echo，跑之前先 `dotnet tool restore`。没有 .NET 时它失败；只有设了 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过并打印原因，这只用于本机临时跳过，不在 CI 设，也不能当作门禁通过。
 
 ## 不允许
 

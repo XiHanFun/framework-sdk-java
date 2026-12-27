@@ -1,6 +1,6 @@
 name: CI
 
-# Java SDK 的门禁：编译（-Xlint:all -Werror、doclint）与全部测试（含按 spec/ 一致性向量的测试，以及用规范仓库的黑盒运行器验证示例插件 echo），
+# Java SDK 的门禁：编译（-Xlint:all -Werror、doclint）与全部测试（含按 spec/ 一致性向量的测试，以及用 xihan plugin verify 核对示例插件 echo），
 # ubuntu 与 windows；ubuntu 上另外核对提交的插件协议代码与 spec/plugin/plugin.proto 重新生成的一致。
 on:
   push:
@@ -37,12 +37,14 @@ jobs:
           java-version: '21'
           cache: maven
 
-      # 黑盒运行器是规范仓库里的 Go 程序，一致性测试以 go run 从 submodule 运行它；没有 Go 时那个测试失败，所以 CI 必须装上
-      - name: 安装 Go（一致性测试的黑盒运行器）
-        uses: actions/setup-go@v6
+      - name: 安装 .NET SDK
+        uses: actions/setup-dotnet@v5
         with:
-          go-version-file: spec/conformance/go.mod
-          cache-dependency-path: spec/conformance/go.sum
+          dotnet-version: 10.0.x
+
+      # 黑盒核对用的命令 xihan plugin verify 是 NuGet 上的 .NET 工具，版本钉在 .config/dotnet-tools.json；没有它时一致性测试失败
+      - name: 还原 xihan 命令
+        run: dotnet tool restore
 
       - name: 核对生成的插件协议代码
         if: runner.os == 'Linux'

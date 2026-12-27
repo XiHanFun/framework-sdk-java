@@ -22,7 +22,7 @@
 
 </div>
 
-XiHan 框架的 Java SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，单个 Maven 包，插件运行时基于 grpc-java。可以写在 .NET 宿主（参考实现 [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）里运行的 Java 插件，也可以把同一套基础构件用在 JVM 应用里。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，由规范仓库的向量与黑盒运行器验证。
+XiHan 框架的 Java SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，单个 Maven 包，插件运行时基于 grpc-java。可以写在 .NET 宿主（参考实现 [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）里运行的 Java 插件，也可以把同一套基础构件用在 JVM 应用里。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，由规范仓库的向量与黑盒核对 `xihan plugin verify` 验证。
 
 ## 模块
 
@@ -87,7 +87,7 @@ OperationResponse response = invoker.invoke(context, OperationRequest.of("orders
 | [Java SDK](https://framework.docs.xihanfun.com/sdks/java) | 安装、模块、写一个插件、与宿主共用的行为、语言映射、设计取舍、一致性、破坏性改动与迁移 |
 | [进程外插件](https://framework.docs.xihanfun.com/plugins/out-of-process) | 宿主一侧：协议、握手与生命周期、代理操作、回调与失败降级 |
 | [规范与多语言](https://framework.docs.xihanfun.com/appendix/spec) | 规范怎样组织、一致性档与各语言 SDK |
-| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFC、约定、清单 Schema、插件协议、一致性向量与黑盒运行器 |
+| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFC、约定、清单 Schema、插件协议与一致性向量 |
 
 ## 状态
 

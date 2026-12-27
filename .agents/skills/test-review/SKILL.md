@@ -1,6 +1,6 @@
 ---
 name: xihan-sdk-java-test-review
-description: 静态审查 framework-sdk-java 的测试是否有效、重复、锁定实现细节或需要改写时使用，适用于单元测试、向量回放、插件运行时测试与黑盒运行器测试；默认只审查，不负责新增测试、修改生产代码或放宽门禁。
+description: 静态审查 framework-sdk-java 的测试是否有效、重复、锁定实现细节或需要改写时使用，适用于单元测试、向量回放、插件运行时测试与黑盒核对测试；默认只审查，不负责新增测试、修改生产代码或放宽门禁。
 ---
 
 # framework-sdk-java 测试审查
@@ -16,7 +16,7 @@ description: 静态审查 framework-sdk-java 的测试是否有效、重复、�
 
 - 向量回放（`*VectorsTest` 与回放向量的其他测试）逐条断言期望值，不跳过向量里的用例；`VectorCoverageTest` 的 `REPLAYED` 与实际回放的文件一致，`GAPS` 每条都有理由。
 - 截止时间与取消的测试直接触发令牌（如 `DeadlineSignals`），不靠真实等待；并发测试断言可观察的不变量，不依赖固定延时。
-- 插件运行时的测试区分进程内（`RunningPlugin`）与黑盒运行器（`EchoConformanceTest`）；`EchoConformanceTest` 的 `CASES` 与规范运行器的用例一致，缺 Go 时失败而不是静默跳过。
+- 插件运行时的测试区分进程内（`RunningPlugin`）与黑盒核对（`EchoConformanceTest`）；`EchoConformanceTest` 的 `CASES` 与 `xihan plugin verify` 的用例一致，缺 .NET 时失败而不是静默跳过。
 - 容量测试覆盖到达上限与超出上限。
 - 断言消息与夹具文本是英文。
 
