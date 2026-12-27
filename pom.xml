@@ -7,7 +7,7 @@
 
   <groupId>com.xihanfun</groupId>
   <artifactId>xihan-framework</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
 
   <name>XiHan Framework SDK for Java</name>
   <description>The Java SDK for XiHan Framework: write out-of-process plugins in Java and plug them into a .NET host. Includes primitives, manifests, invocation context, the 11-stage pipeline, operation contracts and the plugin runtime on grpc-java. A single Maven artifact. Shares the .NET implementation's conformance vectors.</description>
